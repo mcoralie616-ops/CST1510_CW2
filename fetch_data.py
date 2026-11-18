@@ -6,7 +6,7 @@ from pathlib import Path
 URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"
 PARAMS ={'format':'geojson','minmagnitude':'2.5','limit':'500'}
 RECORDS_KEY="features"
-RAW_FILE=Path("raw.csv")
+RAW_FILE = Path(__file__).parent / "DATA" / "raw.csv" 
 
 def get_data(URL,PARAMS):
     """""Ask the API for data. Returns the JSON reply, or None if something went wrong."""
