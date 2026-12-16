@@ -26,3 +26,50 @@ def count_records(conn):
     cur = conn.cursor()
     cur.execute(f"SELECT COUNT(*) FROM {TABLE}")
     return cur.fetchone()[0]
+
+def _check_column(conn, column):
+    """Make sure the column name exists. A ? protects a value, not a column name."""
+    if column not in get_columns(conn):
+        raise ValueError(f"Unknown column: {column}")
+
+
+def search_records(conn, column, text):
+    """Return rows where a text column contains some text."""
+    _check_column(conn, column)
+    sql = f"SELECT rowid AS row_id, * FROM {TABLE} WHERE {column} LIKE ?"
+    return pd.read_sql(sql, conn, params=(f"%{text}%",))
+
+
+def add_record(conn, values):
+    """INSERT one row. 'values' is a dictionary {column: value}."""
+    for column in values:
+        _check_column(conn, column)
+
+    names = ", ".join(values)
+    marks = ", ".join("?" for _ in values)
+    cur = conn.cursor()
+    cur.execute(
+        f"INSERT INTO {TABLE} ({names}) VALUES ({marks})",
+        tuple(values.values()),
+    )
+    conn.commit()
+
+
+def update_record(conn, row_id, column, value):
+    """UPDATE one value in one row. Returns how many rows changed."""
+    _check_column(conn, column)
+    cur = conn.cursor()
+    cur.execute(
+        f"UPDATE {TABLE} SET {column} = ? WHERE rowid = ?",
+        (value, row_id),
+    )
+    conn.commit()
+    return cur.rowcount
+
+
+def delete_record(conn, row_id):
+    """DELETE one row. Returns how many rows were deleted."""
+    cur = conn.cursor()
+    cur.execute(f"DELETE FROM {TABLE} WHERE rowid = ?", (row_id,))
+    conn.commit()
+    return cur.rowcount
